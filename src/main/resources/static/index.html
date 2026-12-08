@@ -33,7 +33,10 @@
                     <div class="upload-section">
                         <form id="uploadForm" class="job-settings-form">
                             <h3>PDF Job Settings & Estimation</h3>
-
+                            <div class="job-step">
+                                <h4>Printer</h4>
+                                <select id="jobPrinterSelect"></select>
+                            </div>                            
                             <!-- STEP 1: Paper Stock Selection -->
                             <div class="job-step">
                                 <h4>1. Target Paper Size</h4>
@@ -136,6 +139,12 @@
 
                             <section class="card" id="printerBasics">
                                 <h3>Printer</h3>
+                                <div class="input-row">
+                                    <select id="printerSelect"></select>
+                                    <input type="text" id="printer_name" placeholder="Printer name, e.g., Epson L805" required>
+                                    <button type="button" class="btn-secondary" id="newPrinterBtn">+ New</button>
+                                    <button type="button" id="deletePrinterBtn" style="background-color:#951818;color:#fff;">Delete</button>
+                                </div>
                                 <div class="input-row">
                                     <div class="input-group">
                                         <label for="printer_type">Type</label>
