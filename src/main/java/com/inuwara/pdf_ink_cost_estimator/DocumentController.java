@@ -507,12 +507,14 @@ public class DocumentController {
                     "Discount: %.2f%%\n\n" +
                     "Cost per document page: %.2f\n" +
                     "Customer- Final Price: %d\n" +
-                    "Shop Profit: %d",
+                    "Shop Profit: %d\n" 
+                    ,
                     jobId,fileName,fileSizeInMB, allPages.size(), totalPages,
                     monoPages.size(), colorPages.size(),totalCyan, totalMagenta, totalYellow, totalBlack,
                     processingTime,whichMethod_Used, totalInkCost, N_up,ink_cost_after_N_up,N_up, duplexMode,
                     numberOfpagesAfterNup, costOfASingle_PaperSheet, totalPaperCost,finalCost,
-                     markupPercentage, minimumFee, finishingCost, discountPercentage,costPerPage,customerFinalPrice, Shop_profit);
+                     markupPercentage, minimumFee, finishingCost, discountPercentage,
+                     costPerPage,customerFinalPrice, Shop_profit);
 
             emitter.send(summaryMessage);
             emitter.send(SseEmitter.event().name("COMPLETE").data("Analysis complete!"));
@@ -597,13 +599,15 @@ public ResponseEntity<String> recalculateProfit(
             "Cost per document page: %.2f\n" +
             "Customer- Final Price: %d\n" +
             "Shop Profit: %d",
+            
             jobId,report.fileName, report.fileSizeMB, report.totalPages, report.pdf_page_count,
             report.monoPagesCount, report.colorPagesCount,
             report.cyanUsage, report.magentaUsage, report.yellowUsage, report.blackUsage,
             report.processingTimeSeconds, report.whichMethod_Used, report.totalInkCost,report.N_up, report.inkCostAfterNup,
             report.N_up, report.duplexMode,
             report.numberOfPagesAfterNup, report.costOfASingle_PaperSheet, report.totalPaperCost, report.finalCost,
-            report.markupPercentage, report.minimumFee, report.finishingCost, report.discountPercentage, report.CostPerPage, report.customerFinalPrice, report.Shop_profit);
+            report.markupPercentage, report.minimumFee, report.finishingCost, report.discountPercentage,
+             report.CostPerPage, report.customerFinalPrice, report.Shop_profit);
 
             
          

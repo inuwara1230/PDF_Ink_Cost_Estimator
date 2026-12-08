@@ -12,12 +12,15 @@ public class printerSettings {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // --- General Settings ---
+    // Nullable so rows saved before multi-printer support still load
+    @Column(name = "printer_name", nullable = true)
+    private String printerName;
+
     @Column(name = "printer_type", nullable = false)
     private String printerType;
 
     @Column(name = "user_id", nullable = true)
-    private String userId; 
+    private String userId;
 
     @Column(name = "iso_coverage_percentage", nullable = false)
     private Double isoCoveragePercentage = 5.0;
@@ -25,14 +28,12 @@ public class printerSettings {
     @Column(name = "color_capability", nullable = false)
     private String colorCapability;
 
-    // --- Black Cartridge ---
     @Column(name = "black_price", nullable = false)
     private Double blackPrice;
 
     @Column(name = "black_yield", nullable = false)
     private Integer blackYield;
 
-    // --- Color Cartridges ---
     @Column(name = "cyan_price")
     private Double cyanPrice;
 
@@ -51,7 +52,6 @@ public class printerSettings {
     @Column(name = "yellow_yield")
     private Integer yellowYield;
 
-    // --- Print Job Preferences ---
     @Column(name = "A4_cost", nullable = false)
     private Double a4Cost;
 
@@ -73,16 +73,15 @@ public class printerSettings {
     @Column(name = "finishing_cost", nullable = false)
     private Double finishingCost = 0.0;
 
-    @Column(name= "shop_name", nullable = true) // Optional field for shop name
+    @Column(name = "shop_name", nullable = true)
     private String shopName;
 
-    @Column (name= "shop_address", nullable = true) // Optional field for shop address
+    @Column(name = "shop_address", nullable = true)
     private String shopAddress;
 
-    @Column (name= "shop_contact", nullable = true) // Optional field for shop contact(phone/email)
+    @Column(name = "shop_contact", nullable = true)
     private String shopContact;
 
-    // --- Custom Dynamic Papers ---
     @Embeddable
     public static class CustomPaper {
         private String name;
@@ -91,10 +90,10 @@ public class printerSettings {
 
         public String getName() { return name; }
         public void setName(String name) { this.name = name; }
-        
+
         public Double getAreaInPoints() { return areaInPoints; }
         public void setAreaInPoints(Double areaInPoints) { this.areaInPoints = areaInPoints; }
-        
+
         public Double getPrice() { return price; }
         public void setPrice(Double price) { this.price = price; }
     }
@@ -104,6 +103,9 @@ public class printerSettings {
     private List<CustomPaper> customPapers = new ArrayList<>();
 
     // --- Getters and Setters ---
+
+    public String getPrinterName() { return printerName; }
+    public void setPrinterName(String printerName) { this.printerName = printerName; }
 
     public List<CustomPaper> getCustomPapers() { return customPapers; }
     public void setCustomPapers(List<CustomPaper> customPapers) { this.customPapers = customPapers; }
@@ -116,7 +118,7 @@ public class printerSettings {
 
     public Double getFinishingCost() { return finishingCost; }
     public void setFinishingCost(Double finishingCost) { this.finishingCost = finishingCost; }
-    
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 

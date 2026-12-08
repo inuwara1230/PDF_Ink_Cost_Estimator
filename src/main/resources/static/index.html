@@ -33,10 +33,13 @@
                     <div class="upload-section">
                         <form id="uploadForm" class="job-settings-form">
                             <h3>PDF Job Settings & Estimation</h3>
-
+                            <div class="job-step">
+                                <h4>1. Printer</h4>
+                                <select id="jobPrinterSelect"></select>
+                            </div>                            
                             <!-- STEP 1: Paper Stock Selection -->
                             <div class="job-step">
-                                <h4>1. Target Paper Size</h4>
+                                <h4>2. Target Paper Size</h4>
                                 <select id="targetPaperSize" name="targetPaperSize">
                                     <option value="A4">A4 (Standard)</option>
                                 </select>
@@ -44,7 +47,7 @@
                         
                             <!-- STEP 2: Imposition & Layout Rules -->
                             <div class="job-step">
-                                <h4>2. Layout & Sides</h4>
+                                <h4>3. Layout & Sides</h4>
                                 <div class="input-row">
                                     <div class="input-group">
                                         <label for="printMode">Print Mode:</label>
@@ -79,7 +82,7 @@
                         
                             <!-- STEP 3: Page Selection & Color Mapping -->
                             <div class="job-step">
-                                <h4>3. Custom Page Ranges (Optional)</h4>
+                                <h4>4. Custom Page Ranges (Optional)</h4>
                                 <label for="colorPages">Color Pages (e.g., 1, 4-6, 12):</label>
                                 <input type="text" id="colorPages" placeholder="Leave empty if none" name="colorPages">
 
@@ -88,7 +91,7 @@
                             </div>
 
                             <div class="job-step">
-                                <h4>4. ICC Profile Selection</h4>
+                                <h4>5. ICC Profile Selection</h4>
                                 <label for="iccProfileSelect">Color Profile:</label>
                                 <select id="iccProfileSelect" name="iccProfile">
                                     <option value="">Loading profiles...</option>
@@ -97,14 +100,14 @@
 
                             <!-- STEP 4: Job Adjustments -->
                             <div class="job-step">
-                                <h4>5. Job Adjustments</h4>
+                                <h4>6. Job Adjustments</h4>
                                 <label for="job_discount">Customer Discount (%):</label>
                                 <input type="number" id="job_discount" name="job_discount" min="0" max="100" step="any" placeholder="0" value="0">
                             </div>
 
                             <!-- STEP 5: Upload & Calculate -->
                             <div class="job-step upload-step">
-                                <h4>6. Upload Document</h4>
+                                <h4>7. Upload Document</h4>
                                 <input type="file" id="pdfFileInput" accept="application/pdf" required>
                                 <button type="submit" id="analyzeBtn">Analyze PDF & Calculate Job Cost</button>
                             </div>
@@ -136,6 +139,12 @@
 
                             <section class="card" id="printerBasics">
                                 <h3>Printer</h3>
+                                <div class="input-row">
+                                    <select id="printerSelect"></select>
+                                    <input type="text" id="printer_name" placeholder="Printer name, e.g., Epson L805" required>
+                                    <button type="button" class="btn-secondary" id="newPrinterBtn">+ New</button>
+                                    <button type="button" id="deletePrinterBtn" style="background-color:#951818;color:#fff;">Delete</button>
+                                </div>
                                 <div class="input-row">
                                     <div class="input-group">
                                         <label for="printer_type">Type</label>
