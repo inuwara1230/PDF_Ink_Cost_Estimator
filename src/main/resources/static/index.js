@@ -8,7 +8,8 @@ const standardPapers = [
 
 let customPapers = [];
 let editingIndex = -1; // Tracks the index of the custom paper currently being edited
-let settingsSaved = false; // true once settings exist in the database (decides create vs update on Save)
+let printers = [];
+let currentPrinterId = null; // true once settings exist in the database (decides create vs update on Save)
 
 
 
@@ -99,12 +100,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3. Event Listener: Save Button (Form Submission)
     document.getElementById('inkCostForm').addEventListener('submit', async function(event) {
         event.preventDefault();
-        if (settingsSaved) {
-            await sendSettingsRequest('/api/settings/update', 'PUT', 'Settings saved.');
-        } else {
-            const created = await sendSettingsRequest('/api/settings/create', 'POST', 'Settings saved.');
-            if (created) settingsSaved = true;
-        }
+        const id = currentPrinterId
+            ? await sendSettingsRequest('/api/settings/update/' + currentPrinterId, 'PUT')
+            : await sendSettingsRequest('/api/settings/create', 'POST');
+        if (id) await loadSavedSettings(id);
     });
 
     // 5. Event Listener: Clear Settings Button
@@ -145,7 +144,9 @@ document.addEventListener('DOMContentLoaded', () => {
             statusEl.className = response.ok ? 'status-ok' : 'status-error';
             if (response.ok) {
                 console.log(message);
-                settingsSaved = false;   // nothing saved any more: the next Save creates again
+                printers = [];
+                currentPrinterId = null;
+                refreshPrinterSelects();   // nothing saved any more: the next Save creates again
             }
         } catch (error) {
             console.error('Error clearing printer settings:', error);
@@ -526,6 +527,7 @@ function renderCustomPapers() {
 // --- Helper: Gather Form Data into JSON Payload ---
 function getSettingsFormData() {
     return {
+        printerName: document.getElementById('printer_name').value.trim(),
         printerType: document.getElementById('printer_type').value,
         isoCoveragePercentage: parseFloat(document.getElementById('covarage_percentage').value) || 5.0,
         colorCapability: document.getElementById('color_capability').value,
@@ -562,101 +564,145 @@ function getSettingsFormData() {
 }
 
 
-async function sendSettingsRequest(url, method, successMessage) {
+async function sendSettingsRequest(url, method) {
     const settingsData = getSettingsFormData();
-    const setting_massage = document.getElementById('settingsStatus');
+    const msgEl = document.getElementById('settingsStatus');
 
-    const colorCapability = document.getElementById('color_capability').value;
-
-    if (colorCapability !== 'Monochrome') {
-        const cyanPrice = document.getElementById('cyanPrice').value.trim();
-        const cyanYield = document.getElementById('cyanYield').value.trim();
-        const magentaPrice = document.getElementById('magentaPrice').value.trim();
-        const magentaYield = document.getElementById('magentaYield').value.trim();
-        const yellowPrice = document.getElementById('yellowPrice').value.trim();
-        const yellowYield = document.getElementById('yellowYield').value.trim();
-
-        if (!cyanPrice || !cyanYield || !magentaPrice || !magentaYield || !yellowPrice || !yellowYield) {
-            setting_massage.innerText = 'Error: All Cyan, Magenta, and Yellow price and yield fields must be filled when Full Color is selected.';
-            setting_massage.className = 'status-error';
-            return false;
+    if (document.getElementById('color_capability').value !== 'Monochrome') {
+        const ids = ['cyanPrice','cyanYield','magentaPrice','magentaYield','yellowPrice','yellowYield'];
+        if (ids.some(i => !document.getElementById(i).value.trim())) {
+            msgEl.innerText = 'Error: All Cyan, Magenta, and Yellow price and yield fields must be filled when Full Color is selected.';
+            msgEl.className = 'status-error';
+            return null;
         }
     }
 
     try {
         const response = await fetch(url, {
             method: method,
-            headers: {
-                'Content-Type': 'application/json'
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(settingsData)
         });
-
-        const message = await response.text();
-        setting_massage.innerText = message;
-        setting_massage.className = response.ok ? 'status-ok' : 'status-error';
-        return response.ok;
+        const data = await response.json().catch(() => ({}));
+        msgEl.innerText = data.message || '';
+        msgEl.className = response.ok ? 'status-ok' : 'status-error';
+        return response.ok ? data.id : null;
     } catch (error) {
         console.error('Error processing printer settings:', error);
-        setting_massage.innerText = 'A network error occurred.';
-        setting_massage.className = 'status-error';
-        return false;
+        msgEl.innerText = 'A network error occurred.';
+        msgEl.className = 'status-error';
+        return null;
     }
 }
-
 // --- Helper: Load Saved Settings from Backend ---
-async function loadSavedSettings() {
+async function loadSavedSettings(selectId) {
     try {
-        const response = await fetch('/api/settings/get',{
-            method:'GET',
-            credentials: 'include' 
-        });
-        if (response.ok) {
-            const data = await response.json();
-            settingsSaved = true;
-            
-            document.getElementById('printer_type').value = data.printerType || 'inkjet';
-            document.getElementById('covarage_percentage').value = data.isoCoveragePercentage ?? 5;
-            document.getElementById('color_capability').value = data.colorCapability || 'color';
-            
-            document.getElementById('monochrome_cost').value = data.blackPrice ?? '';
-            document.getElementById('monochrome_yield').value = data.blackYield ?? '';
-            
-            document.getElementById('cyanPrice').value = data.cyanPrice ?? '';
-            document.getElementById('cyanYield').value = data.cyanYield ?? '';
-            document.getElementById('magentaPrice').value = data.magentaPrice ?? '';
-            document.getElementById('magentaYield').value = data.magentaYield ?? '';
-            document.getElementById('yellowPrice').value = data.yellowPrice ?? '';
-            document.getElementById('yellowYield').value = data.yellowYield ?? '';
-            
-            document.getElementById('A4').value = data.a4Cost ?? '';
-            document.getElementById('A3').value = data.a3Cost ?? '';
-            document.getElementById('A5').value = data.a5Cost ?? '';
-            document.getElementById('Legal').value = data.legalCost ?? '';
-
-            document.getElementById('markup_percentage').value = data.markupPercentage ?? 100;
-            document.getElementById('minimum_fee').value = data.minimumFee ?? 0;
-            document.getElementById('finishing_cost').value = data.finishingCost ?? 0;
-
-            document.getElementById('shop_name').value = data.shopName || '';
-            document.getElementById('shop_address').value = data.shopAddress || '';
-            document.getElementById('shop_phone').value = data.shopContact || '';
-
-            customPapers = data.customPapers || [];
-
-            document.getElementById('color_capability').dispatchEvent(new Event('change'));
-            
-            renderCustomPapers();
-            updatePaperDropdown();
-        } else {
-            // Load defaults if none
-            updatePaperDropdown();
-        }
+        const response = await fetch('/api/settings/all');
+        printers = response.ok ? await response.json() : [];
     } catch (error) {
-        console.log('No saved settings found for current session.');
-        updatePaperDropdown();
+        printers = [];
     }
+    const wanted = selectId ?? currentPrinterId;
+    const target = printers.find(p => p.id === wanted) || printers[0] || null;
+    currentPrinterId = target ? target.id : null;
+    refreshPrinterSelects();
+    if (target) applyPrinter(target);
+    updatePaperDropdown();
 }
+
+function applyPrinter(data) {
+    document.getElementById('printer_name').value = data.printerName || ('Printer ' + (printers.findIndex(p => p.id === data.id) + 1));
+    document.getElementById('printer_type').value = data.printerType || 'inkjet';
+    document.getElementById('covarage_percentage').value = data.isoCoveragePercentage ?? 5;
+    document.getElementById('color_capability').value = data.colorCapability || 'color';
+
+    document.getElementById('monochrome_cost').value = data.blackPrice ?? '';
+    document.getElementById('monochrome_yield').value = data.blackYield ?? '';
+
+    document.getElementById('cyanPrice').value = data.cyanPrice ?? '';
+    document.getElementById('cyanYield').value = data.cyanYield ?? '';
+    document.getElementById('magentaPrice').value = data.magentaPrice ?? '';
+    document.getElementById('magentaYield').value = data.magentaYield ?? '';
+    document.getElementById('yellowPrice').value = data.yellowPrice ?? '';
+    document.getElementById('yellowYield').value = data.yellowYield ?? '';
+
+    document.getElementById('A4').value = data.a4Cost ?? '';
+    document.getElementById('A3').value = data.a3Cost ?? '';
+    document.getElementById('A5').value = data.a5Cost ?? '';
+    document.getElementById('Legal').value = data.legalCost ?? '';
+
+    document.getElementById('markup_percentage').value = data.markupPercentage ?? 100;
+    document.getElementById('minimum_fee').value = data.minimumFee ?? 0;
+    document.getElementById('finishing_cost').value = data.finishingCost ?? 0;
+
+    document.getElementById('shop_name').value = data.shopName || '';
+    document.getElementById('shop_address').value = data.shopAddress || '';
+    document.getElementById('shop_phone').value = data.shopContact || '';
+
+    customPapers = data.customPapers || [];
+    document.getElementById('color_capability').dispatchEvent(new Event('change'));
+    renderCustomPapers();
+    updatePaperDropdown();
+}
+
+function refreshPrinterSelects() {
+    ['printerSelect', 'jobPrinterSelect'].forEach(id => {
+        const s = document.getElementById(id);
+        if (!s) return;
+        s.innerHTML = '';
+        if (printers.length === 0) s.add(new Option('No printer saved yet', ''));
+        printers.forEach((p, i) => s.add(new Option(p.printerName || ('Printer ' + (i + 1)), p.id)));
+        s.value = currentPrinterId ?? '';
+    });
+}
+
+function selectPrinter(id) {
+    const p = printers.find(x => x.id === Number(id));
+    if (!p) return;
+    currentPrinterId = p.id;
+    refreshPrinterSelects();
+    applyPrinter(p);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    ['printerSelect', 'jobPrinterSelect'].forEach(id =>
+        document.getElementById(id).addEventListener('change', e => selectPrinter(e.target.value)));
+
+    // + New: clear only the printer-specific fields; shop info and paper prices carry over
+    document.getElementById('newPrinterBtn').addEventListener('click', () => {
+        ['printer_name','monochrome_cost','monochrome_yield','cyanPrice','cyanYield',
+         'magentaPrice','magentaYield','yellowPrice','yellowYield']
+            .forEach(i => document.getElementById(i).value = '');
+        currentPrinterId = null;
+        refreshPrinterSelects();
+        const st = document.getElementById('settingsStatus');
+        st.innerText = 'New printer: fill in the details and press Save settings.';
+        st.className = '';
+        document.getElementById('printer_name').focus();
+    });
+
+    // Delete needs a second click within 4 seconds
+    document.getElementById('deletePrinterBtn').addEventListener('click', async function() {
+        if (!currentPrinterId) return;
+        if (!this.dataset.armed) {
+            this.dataset.armed = '1';
+            this.textContent = 'Click again';
+            setTimeout(() => { delete this.dataset.armed; this.textContent = 'Delete'; }, 4000);
+            return;
+        }
+        delete this.dataset.armed;
+        this.textContent = 'Delete';
+        try {
+            const response = await fetch('/api/settings/delete/' + currentPrinterId, { method: 'DELETE' });
+            const st = document.getElementById('settingsStatus');
+            st.innerText = await response.text();
+            st.className = response.ok ? 'status-ok' : 'status-error';
+            if (response.ok) { currentPrinterId = null; await loadSavedSettings(); }
+        } catch (e) {
+            document.getElementById('settingsStatus').innerText = 'A network error occurred.';
+        }
+    });
+});
 
 function switchTab(event, tabId) {
     const contents = document.querySelectorAll('.tab-content');
